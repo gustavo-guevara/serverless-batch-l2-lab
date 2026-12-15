@@ -1,0 +1,16 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    { "Sid": "Logs", "Effect": "Allow",
+      "Action": ["logs:CreateLogGroup", "logs:CreateLogStream", "logs:PutLogEvents"], "Resource": "*" },
+    { "Sid": "ReadInbox", "Effect": "Allow",
+      "Action": ["s3:GetObject"], "Resource": "arn:aws:s3:::settlement-inbox/*" },
+    { "Sid": "WriteReports", "Effect": "Allow",
+      "Action": ["s3:PutObject"], "Resource": "arn:aws:s3:::settlement-reports/*" },
+    { "Sid": "Ledger", "Effect": "Allow",
+      "Action": ["dynamodb:BatchWriteItem", "dynamodb:PutItem"],
+      "Resource": "arn:aws:dynamodb:__REGION__:__ACCT__:table/settlement-ledger" },
+    { "Sid": "Alerts", "Effect": "Allow",
+      "Action": ["sqs:GetQueueUrl", "sqs:SendMessage"], "Resource": "arn:aws:sqs:__REGION__:__ACCT__:settlement-alerts" }
+  ]
+}

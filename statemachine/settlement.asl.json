@@ -1,0 +1,48 @@
+{
+  "Comment": "Nightly settlement: Validate -> Process -> Report. Any failure pages on-call, then FAILS.",
+  "StartAt": "Validate",
+  "States": {
+    "Validate": {
+      "Type": "Task",
+      "Resource": "arn:aws:lambda:__REGION__:__ACCT__:function:settle-validate",
+      "ResultPath": "$.validate",
+      "Retry": [
+        { "ErrorEquals": ["ValidationError"], "MaxAttempts": 0 },
+        { "ErrorEquals": ["States.ALL"], "IntervalSeconds": 1, "MaxAttempts": 2, "BackoffRate": 2.0 }
+      ],
+      "Catch": [ { "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "Alert" } ],
+      "Next": "Process"
+    },
+    "Process": {
+      "Type": "Task",
+      "Resource": "arn:aws:lambda:__REGION__:__ACCT__:function:settle-process",
+      "ResultPath": "$.process",
+      "Retry": [
+        { "ErrorEquals": ["States.ALL"], "IntervalSeconds": 1, "MaxAttempts": 2, "BackoffRate": 2.0 }
+      ],
+      "Catch": [ { "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "Alert" } ],
+      "Next": "Report"
+    },
+    "Report": {
+      "Type": "Task",
+      "Resource": "arn:aws:lambda:__REGION__:__ACCT__:function:settle-report",
+      "ResultPath": "$.report",
+      "Retry": [
+        { "ErrorEquals": ["States.ALL"], "IntervalSeconds": 1, "MaxAttempts": 2, "BackoffRate": 2.0 }
+      ],
+      "Catch": [ { "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "Alert" } ],
+      "End": true
+    },
+    "Alert": {
+      "Type": "Task",
+      "Resource": "arn:aws:lambda:__REGION__:__ACCT__:function:settle-alert",
+      "ResultPath": "$.alert",
+      "Next": "SettlementFailed"
+    },
+    "SettlementFailed": {
+      "Type": "Fail",
+      "Error": "SettlementFailed",
+      "Cause": "A step failed; see the Alert step output and the execution history."
+    }
+  }
+}
